@@ -22,10 +22,11 @@ fun resolveVersion(): String =
 version = resolveVersion()
 group = "com.fsp"
 
-repositories {
-    mavenCentral()
-    maven { url = uri("https://jitpack.io") }
-    mavenLocal()
+configurations.all {
+    resolutionStrategy {
+        failOnNonReproducibleResolution()
+        force("com.google.guava:guava:33.8.0-jre")
+    }
 }
 
 tasks.withType<JavaCompile> {
