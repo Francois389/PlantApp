@@ -35,6 +35,9 @@ tasks.withType<JavaCompile> {
 
 application {
     mainClass.set("com.fsp.plantapp.Launcher")
+    applicationDefaultJvmArgs = listOf(
+        "--enable-native-access=ALL-UNNAMED"
+    )
 }
 
 kotlin {
