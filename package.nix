@@ -1,37 +1,35 @@
-{ lib, stdenv, gradle_9, jdk25, makeWrapper
+{ lib, jdk25, buildGradleApplication, gradleFromWrapper
 , libGL, gtk3, glib, libX11, libXtst, libXxf86vm }:
 
-stdenv.mkDerivation (finalAttrs: {
-  pname = "plantapp";
+let
   version = lib.fileContents ./VERSION;
-
+  gradle = gradleFromWrapper {
+    wrapperPropertiesPath = ./gradle/wrapper/gradle-wrapper.properties;
+    defaultJava = jdk25;
+  };
+in
+(buildGradleApplication {
+  inherit gradle version;
+  jdk = jdk25;
+  pname = "plantapp";
   src = lib.cleanSource ./.;
 
-  nativeBuildInputs = [ gradle_9 makeWrapper ];
+  env.PLANTAPP_VERSION = version;
 
-  mitmCache = gradle_9.fetchDeps {
-    inherit (finalAttrs) pname;
-    data = ./deps.json;
-  };
-
-  env.PLANTAPP_VERSION = finalAttrs.version;
-  gradleFlags = [ "-Dorg.gradle.java.home=${jdk25}" ];
-  gradleBuildTask = "installDist";
-
-  installPhase = ''
-    runHook preInstall
-    mkdir -p $out/share/plantapp
-    cp -r build/install/*/* $out/share/plantapp/
-    makeWrapper $out/share/plantapp/bin/plantapp $out/bin/plantapp \
-      --set JAVA_HOME ${jdk25} \
-      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libGL gtk3 glib libX11 libXtst libXxf86vm ]}
-    runHook postInstall
-  '';
+  repositories = [
+    "https://plugins.gradle.org/m2/"
+    "https://repo1.maven.org/maven2/"
+    "https://jitpack.io"
+  ];
 
   meta = {
     description = "Éditeur de diagrammes PlantUML";
-    mainProgram = "plantapp";
     license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
   };
+}).overrideAttrs (old: {
+  postFixup = (old.postFixup or "") + ''
+    wrapProgram $out/bin/plantapp \
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libGL gtk3 glib libX11 libXtst libXxf86vm ]}
+  '';
 })
